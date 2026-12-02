@@ -48,10 +48,12 @@ class FakeOdooCliente:
         self.llamadas.append(("eliminar", partner_id, address_id))
         return {"deleted": True}
 
-    async def customer_orders(self, partner_id, page, page_size, request_id):
-        self.llamadas.append(("pedidos", partner_id, page, page_size))
+    async def customer_orders(self, partner_id, page, page_size, request_id, **filtros):
+        self.llamadas.append(("pedidos", partner_id, page, page_size, *([filtros] if filtros else [])))
         return {"total": 1, "orders": [{
             "id": 10, "number": "S00010", "date": "2026-11-26T15:00:00Z", "status": "confirmado",
+            "status_changed_at": "2026-11-26T15:00:05Z", "cancel_reason": None,
+            "delivery_slot": {"code": "T1", "name": "Tarde (14:00 - 18:00)", "from": "14:00", "to": "18:00"},
             "store_code": "CHACH", "address": "Av. Larco 1234, Miraflores", "address_id": 41,
             "untaxed": 21.19, "tax": 3.81, "total": 25.0, "item_count": 2,
             "lines": [{"sku": "LECHE", "name": "Leche", "quantity": 2.0, "uom": "Unidades",
@@ -174,7 +176,29 @@ async def test_pedidos_del_cliente_paginados(entorno):
     pedido = cuerpo["items"][0]
     assert (pedido["numero"], pedido["estado"], pedido["sede"], pedido["total"]) == ("S00010", "confirmado", "CHACH", 25.0)
     assert [linea["sku"] for linea in pedido["lineas"]] == ["LECHE"]
-    assert odoo.llamadas[0] == ("pedidos", 7, 2, 5)
+    assert odoo.llamadas[0] == ("pedidos", 7, 2, 5, {"status": None, "date_from": None, "date_to": None})
+    assert pedido["estado_actualizado_el"] == "2026-11-26T15:00:05Z"
+    assert pedido["franja_entrega"] == {"codigo": "T1", "nombre": "Tarde (14:00 - 18:00)", "desde": "14:00",
+                                        "hasta": "18:00"}
+    assert pedido["motivo_cancelacion"] is None
+
+
+@pytest.mark.asyncio
+async def test_pedidos_activos_y_por_dias_de_lima(entorno):
+    cliente, odoo, _ = entorno
+    res = await cliente.get("/v1/orders?estado=activos&desde=2026-11-20&hasta=2026-11-21", headers=_sesion(7))
+    assert res.status_code == 200, res.text
+    assert odoo.llamadas[-1] == ("pedidos", 7, 1, 20,
+                                 {"status": "active", "date_from": "2026-11-20", "date_to": "2026-11-21"})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("consulta", ["estado=entregados", "desde=20-11-2026", "hasta=ayer"])
+async def test_filtros_de_pedidos_invalidos_son_422(entorno, consulta):
+    cliente, odoo, _ = entorno
+    res = await cliente.get(f"/v1/orders?{consulta}", headers=_sesion(7))
+    assert res.status_code == 422, res.text
+    assert odoo.llamadas == []
 
 
 @pytest.mark.asyncio

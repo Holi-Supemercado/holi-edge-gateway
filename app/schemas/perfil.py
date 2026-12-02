@@ -92,6 +92,8 @@ class DireccionesOut(Lista[Direccion]):
 # --------------------------------------------------------------------------- #
 
 class PerfilOut(BaseModel):
+    id: Optional[int] = Field(None, description="Id estable de la cuenta")
+    cliente_desde: Optional[str] = Field(None, description="ISO 8601 en UTC: cuándo abrió su cuenta en la app")
     nombre: str
     correo: str
     correo_verificado: bool

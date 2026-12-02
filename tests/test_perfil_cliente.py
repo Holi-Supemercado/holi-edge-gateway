@@ -13,7 +13,7 @@ from app.routers import perfil as perfil_router
 from tests.test_auth_otp import FakeOtpProvider, FakeRedis
 
 PERFIL_ODOO = {
-    "name": "ANA TORRES", "email": "ana@example.com", "email_verified": True, "phone": "987650010",
+    "id": 7, "customer_since": "2026-11-20T14:00:00Z", "name": "ANA TORRES", "email": "ana@example.com", "email_verified": True, "phone": "987650010",
     "phone_verified": True, "document_type_id": 4, "document_type": "DNI", "document_number": "70123456",
     "validation_state": "validado", "name_locked": True,
 }
@@ -70,7 +70,7 @@ async def test_el_perfil_trae_lo_verificado_y_lo_bloqueado(entorno):
     res = await cliente.get("/v1/me", headers=_sesion())
     assert res.status_code == 200, res.text
     assert res.json() == {
-        "nombre": "ANA TORRES", "correo": "ana@example.com", "correo_verificado": True, "telefono": "987650010",
+        "id": 7, "cliente_desde": "2026-11-20T14:00:00Z", "nombre": "ANA TORRES", "correo": "ana@example.com", "correo_verificado": True, "telefono": "987650010",
         "telefono_verificado": True, "tipo_documento_id": 4, "tipo_documento": "DNI", "numero_documento": "70123456",
         "estado_validacion": "validado", "nombre_bloqueado": True,
     }
