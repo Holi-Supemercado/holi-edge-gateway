@@ -252,9 +252,14 @@ class OdooClient:
                                      data={"partner_id": partner_id, "address_id": address_id},
                                      headers={"X-Request-Id": request_id})
 
-    async def customer_orders(self, partner_id: int, page: int, page_size: int, request_id: str) -> Dict[str, Any]:
+    async def customer_orders(self, partner_id: int, page: int, page_size: int, request_id: str,
+                              status: Optional[str] = None, date_from: Optional[str] = None,
+                              date_to: Optional[str] = None) -> Dict[str, Any]:
+        """status 'active' leaves out delivered and cancelled; dates are Lima days, both included."""
+        filtros = {"status": status, "date_from": date_from, "date_to": date_to}
         return await self._call_odoo("POST", "/api/ecommerce/internal/customer/orders",
-                                     data={"partner_id": partner_id, "page": page, "page_size": page_size},
+                                     data={"partner_id": partner_id, "page": page, "page_size": page_size,
+                                           **{k: v for k, v in filtros.items() if v}},
                                      headers={"X-Request-Id": request_id})
 
     async def customer_order(self, partner_id: int, order_id: int, request_id: str) -> Dict[str, Any]:

@@ -199,6 +199,7 @@ async def eliminar_direccion(direccion_id: int, cliente_id: ClienteId, request_i
 
 def _perfil(p: Dict[str, Any]) -> PerfilOut:
     return PerfilOut(
+        id=p.get("id"), cliente_desde=p.get("customer_since"),
         nombre=p.get("name", ""), correo=p.get("email", ""), correo_verificado=bool(p.get("email_verified")),
         telefono=p.get("phone", ""), telefono_verificado=bool(p.get("phone_verified")),
         tipo_documento_id=p.get("document_type_id"), tipo_documento=p.get("document_type", ""),
