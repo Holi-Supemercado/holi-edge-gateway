@@ -37,6 +37,18 @@ def banda_o_agotado(banda: Optional[str], sku: str, sede: str) -> str:
     return BANDA_SIN_DATO
 
 
+def imagenes_del_producto(prod: Dict[str, str]) -> List[str]:
+    """The photos of the detail: `images` from Odoo, or the listing image while a
+    product synced before the gallery has not been republished."""
+    try:
+        images = json.loads(prod.get("images") or "null")
+    except ValueError:
+        images = None
+    if isinstance(images, list) and all(isinstance(url, str) for url in images):
+        return images
+    return [prod["image_url"]] if prod.get("image_url") else []
+
+
 def producto_desde_cache(prod: Dict[str, str], price: Optional[Dict[str, str]], banda: str,
                          sku: str = "", sede: str = "", con_descripcion: bool = False) -> Producto:
     """Translates the English Redis hashes into the public product (ADR-012).
@@ -63,6 +75,7 @@ def producto_desde_cache(prod: Dict[str, str], price: Optional[Dict[str, str]], 
         codigo_barras=prod.get("barcode") or None,
         imagen=prod.get("image_url") or None,
         descripcion=(prod.get("description") or None) if con_descripcion else None,
+        imagenes=imagenes_del_producto(prod) if con_descripcion else None,
         precio=precio,
         disponibilidad=banda_o_agotado(banda, prod.get("sku", sku), sede),
     )

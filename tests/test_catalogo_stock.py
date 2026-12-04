@@ -137,3 +137,44 @@ async def test_detalle_por_cache_miss_trae_la_descripcion(monkeypatch):
     async with _cliente() as cliente:
         res = await cliente.get(f"/v1/catalog/{SKU}", headers=HEADERS)
     assert res.json()["descripcion"] == "Desde Odoo"
+
+
+@pytest.mark.asyncio
+async def test_detalle_trae_imagenes(con_descripcion):
+    con_descripcion.hashes[f"prod:{SKU}"]["images"] = '["https://cdn/a-lg.webp", "https://cdn/b-lg.webp"]'
+    async with _cliente() as cliente:
+        res = await cliente.get(f"/v1/catalog/{SKU}", headers=HEADERS)
+    assert res.json()["imagenes"] == ["https://cdn/a-lg.webp", "https://cdn/b-lg.webp"]
+
+
+@pytest.mark.asyncio
+async def test_detalle_sin_images_cae_a_la_imagen(con_descripcion):
+    con_descripcion.hashes[f"prod:{SKU}"]["image_url"] = "https://cdn/x-sm.webp"
+    async with _cliente() as cliente:
+        res = await cliente.get(f"/v1/catalog/{SKU}", headers=HEADERS)
+    assert res.json()["imagenes"] == ["https://cdn/x-sm.webp"]
+
+
+@pytest.mark.asyncio
+async def test_detalle_sin_fotos_es_lista_vacia(con_descripcion):
+    async with _cliente() as cliente:
+        res = await cliente.get(f"/v1/catalog/{SKU}", headers=HEADERS)
+    assert res.json()["imagenes"] == []
+
+
+@pytest.mark.asyncio
+async def test_images_malformado_cae_a_la_imagen(con_descripcion):
+    con_descripcion.hashes[f"prod:{SKU}"].update(images="no-json", image_url="https://cdn/x-sm.webp")
+    async with _cliente() as cliente:
+        res = await cliente.get(f"/v1/catalog/{SKU}", headers=HEADERS)
+    assert res.json()["imagenes"] == ["https://cdn/x-sm.webp"]
+
+
+@pytest.mark.asyncio
+async def test_listado_no_trae_imagenes(con_descripcion):
+    con_descripcion.hashes[f"prod:{SKU}"]["images"] = '["https://cdn/a-lg.webp"]'
+    async with _cliente() as cliente:
+        catalogo = await cliente.get("/v1/catalog", headers=HEADERS)
+        busqueda = await cliente.get("/v1/search?q=arroz", headers=HEADERS)
+    assert catalogo.json()["items"][0]["imagenes"] is None
+    assert busqueda.json()["items"][0]["imagenes"] is None
