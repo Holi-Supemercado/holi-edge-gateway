@@ -30,6 +30,9 @@ class Producto(BaseModel):
     codigo_barras: Optional[str] = None
     imagen: Optional[str] = None
     descripcion: Optional[str] = Field(default=None, description="Solo en el detalle; null en los listados")
+    imagenes: Optional[List[str]] = Field(
+        default=None,
+        description="Solo en el detalle; null en los listados. Fotos grandes en orden: la primera es la principal")
     precio: Optional[Precio] = None
     disponibilidad: str = Field(default="disponible", description="disponible · ultimas_unidades · agotado")
 
